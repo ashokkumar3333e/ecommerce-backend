@@ -16,10 +16,10 @@ const init = async () => {
 
   const server = Hapi.server({
     port: Number(process.env.PORT) || 5000,
-    host: "localhost",
+   host: "0.0.0.0", // 🔥 REQUIRED FOR RENDER
     routes: {
       cors: {
-    origin: ["http://localhost:5173"],
+    origin: ["*"],
     headers: ["Accept", "Content-Type", "Authorization"],   // <-- ADD THIS
     exposedHeaders: ["Authorization"],
     additionalHeaders: ["X-Requested-With"],
