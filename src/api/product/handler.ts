@@ -1,19 +1,23 @@
-
 import { Request, ResponseToolkit } from "@hapi/hapi";
+import mongoose from "mongoose";
 
-import { createProductOperation, getALLproductsOperations, getProductByIdOperation, updateProductOperation } from "../../operations/product.operation";
+import {
+  createProductOperation,
+  getALLproductsOperations,
+  getProductByIdOperation,
+  updateProductOperation,
+} from "../../operations/product.operation";
+
 import { productSchema } from "../../shared/validation/Product.validation";
 import fs from "fs";
 import path from "path";
 
-
-// POST product
+// -------------------- CREATE PRODUCT --------------------
 export const createProduct = async (req: Request, h: ResponseToolkit) => {
   try {
     const payload: any = req.payload;
     let imagePath = "";
 
-    // Image upload using Buffer
     if (payload.image?.hapi) {
       const file = payload.image;
       const fileName = Date.now() + "_" + file.hapi.filename;
@@ -23,7 +27,6 @@ export const createProduct = async (req: Request, h: ResponseToolkit) => {
 
       const filePath = path.join(uploadDir, fileName);
 
-      // Convert stream → buffer
       const chunks: Buffer[] = [];
       for await (const chunk of file) {
         chunks.push(chunk);
@@ -31,61 +34,60 @@ export const createProduct = async (req: Request, h: ResponseToolkit) => {
       const buffer = Buffer.concat(chunks);
 
       fs.writeFileSync(filePath, buffer);
-
-      imagePath =` /uploads/${fileName}`;
+      imagePath = `/uploads/${fileName}`;
     }
 
-    // Prepare product data
     const data = {
       name: payload.name,
       description: payload.description,
       price: Number(payload.price),
-     
       image: imagePath,
       category: payload.category,
     };
 
-    // Validate
     const validated = productSchema.parse(data);
-
-    // Save to DB
     const product = await createProductOperation(validated);
 
     return h.response({ message: "Product created", product }).code(201);
-
   } catch (err: any) {
     return h.response({ error: err.message }).code(400);
   }
 };
-export const getALLproducts=async(req:Request,h:ResponseToolkit)=>{
-  try{
-    const products =await getALLproductsOperations();
+
+// -------------------- GET ALL PRODUCTS --------------------
+export const getALLproducts = async (req: Request, h: ResponseToolkit) => {
+  try {
+    const products = await getALLproductsOperations();
     return h.response(products).code(200);
+  } catch (error: any) {
+    return h.response({ error: error.message }).code(400);
   }
-  catch (error:any){
-    return h.response({error:error.message}).code(400);
-  }
-}
-// getbyid
+};
+
+// -------------------- ✅ GET PRODUCT BY ID (FIXED) --------------------
 export const getProductById = async (req: Request, h: ResponseToolkit) => {
   try {
-    const id = req.query.id; 
+    const { id } = req.params as { id: string }; // ✅ FIX
 
-    if (!id) {
-      return h.response({ error: "Product ID is required" }).code(400);
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return h.response({ error: "Invalid product ID" }).code(400);
     }
 
     const product = await getProductByIdOperation(id);
+
+    if (!product) {
+      return h.response({ error: "Product not found" }).code(404);
+    }
 
     return h.response(product).code(200);
   } catch (error: any) {
     return h.response({ error: error.message }).code(400);
   }
 };
-// UPDATE product
 
+// -------------------- UPDATE PRODUCT --------------------
 export const updateProduct = async (req: Request, h: ResponseToolkit) => {
- try {
+  try {
     const id = req.params.id;
     const payload: any = req.payload;
 
@@ -98,14 +100,12 @@ export const updateProduct = async (req: Request, h: ResponseToolkit) => {
 
     if (payload.image && payload.image.hapi) {
       const file = payload.image;
-
-      // FIXED PATH
       const filename = Date.now() + "-" + file.hapi.filename;
-      const uploadPath = path.join(process.cwd(), "uploads", filename);
 
-      // create directory if not exists
-      fs.mkdirSync(path.join(process.cwd(), "uploads"), { recursive: true });
+      const uploadDir = path.join(process.cwd(), "uploads");
+      fs.mkdirSync(uploadDir, { recursive: true });
 
+      const uploadPath = path.join(uploadDir, filename);
       const fileStream = fs.createWriteStream(uploadPath);
       file.pipe(fileStream);
 
