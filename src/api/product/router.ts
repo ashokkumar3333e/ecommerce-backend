@@ -26,7 +26,7 @@ const productRoutes:ServerRoute[]=[
   },
   {
     method: "GET",
-    path:"/products",
+    path:"/product",
     handler:getProductById,
   },
   {
