@@ -1,10 +1,12 @@
-// product/router.ts
+import { ServerRoute } from "@hapi/hapi";
+import {
+  createProduct,
+  getALLproducts,
+  getProductById,
+  updateProduct,
+} from "./handler";
 
-import {ServerRoute} from "@hapi/hapi";
-import { createProduct, getALLproducts, getProductById, updateProduct } from "./handler";
-
-
-const productRoutes:ServerRoute[]=[
+const productRoutes: ServerRoute[] = [
   {
     method: "POST",
     path: "/products",
@@ -15,34 +17,34 @@ const productRoutes:ServerRoute[]=[
         multipart: true,
         maxBytes: 10 * 1024 * 1024,
         allow: "multipart/form-data",
-      }
+      },
     },
     handler: createProduct,
   },
   {
     method: "GET",
     path: "/products",
-    handler:getALLproducts,
+    handler: getALLproducts,
   },
   {
     method: "GET",
-    path:"/product",
-    handler:getProductById,
+    path: "/products/{id}",   // ✅ FIXED
+    handler: getProductById,
   },
   {
-     method: "put",
-    path:"/products/{id}",
-   
-    options:{
+    method: "PUT",           // ✅ FIXED
+    path: "/products/{id}",
+    options: {
       payload: {
         output: "stream",
         parse: true,
         multipart: true,
         maxBytes: 20 * 1024 * 1024,
         allow: "multipart/form-data",
-      }
+      },
     },
-     handler:updateProduct,
+    handler: updateProduct,
   },
 ];
+
 export default productRoutes;
